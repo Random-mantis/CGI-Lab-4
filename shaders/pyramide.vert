@@ -10,11 +10,14 @@ layout(location = 2) out vec2 fragUV;
 
 layout(set = 0, binding = 0) uniform SceneData {
 	mat4 viewProj;
+	mat4 dirLightVP;
+	mat4 spotLightVP;
 	vec4 cameraPos;
 	vec4 ambient;
 	vec4 dirDirection;
 	vec4 dirColor;
 	vec4 lightCounts;
+	vec4 shadowBias;
 } scene;
 
 layout(set = 1, binding = 0) uniform ModelData {

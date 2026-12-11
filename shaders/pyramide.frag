@@ -7,11 +7,14 @@ layout(location = 0) out vec4 outColor;
 
 layout(set = 0, binding = 0) uniform SceneData {
 	mat4 viewProj;
+	mat4 dirLightVP;
+	mat4 spotLightVP;
 	vec4 cameraPos;
 	vec4 ambient;
 	vec4 dirDirection;
 	vec4 dirColor;
 	vec4 lightCounts;
+	vec4 shadowBias;
 } scene;
 
 struct PointLight {
@@ -43,6 +46,8 @@ layout(set = 1, binding = 0) uniform ModelData {
 layout(set = 2, binding = 0) uniform sampler2D albedoMap;
 layout(set = 2, binding = 1) uniform sampler2D specularMap;
 layout(set = 2, binding = 2) uniform sampler2D emissiveMap;
+layout(set = 0, binding = 3) uniform sampler2DShadow dirShadowMap;
+layout(set = 0, binding = 4) uniform sampler2DShadow spotShadowMap;
 
 layout(push_constant) uniform Push {
 	float time;
@@ -80,6 +85,27 @@ vec3 blinnPhong(vec3 N, vec3 V, vec3 L, vec3 lightColor, float atten, vec3 albed
 	return (diffuse + specular) * atten;
 }
 
+float directionalShadow() {
+	vec4 projected = scene.dirLightVP * vec4(fragPos, 1.0);
+	projected.xyz /= projected.w;
+	projected.xy = projected.xy * 0.5 + 0.5;
+	if (projected.x < 0.0 || projected.x > 1.0 ||
+	    projected.y < 0.0 || projected.y > 1.0 ||
+	    projected.z < 0.0 || projected.z > 1.0) return 1.0;
+	return texture(dirShadowMap, vec3(projected.xy, projected.z - scene.shadowBias.x));
+}
+
+float spotShadow() {
+	if (scene.lightCounts.y < 0.5) return 1.0;
+	vec4 projected = scene.spotLightVP * vec4(fragPos, 1.0);
+	projected.xyz /= projected.w;
+	projected.xy = projected.xy * 0.5 + 0.5;
+	if (projected.x < 0.0 || projected.x > 1.0 ||
+	    projected.y < 0.0 || projected.y > 1.0 ||
+	    projected.z < 0.0 || projected.z > 1.0) return 1.0;
+	return texture(spotShadowMap, vec3(projected.xy, projected.z - scene.shadowBias.x));
+}
+
 void main() {
 	vec2 uv = fragUV;
 	vec3 albedo = sampleAlbedo(uv) * model.tint.rgb;
@@ -92,7 +118,8 @@ void main() {
 
 	vec3 Ldir = normalize(-scene.dirDirection.xyz);
 	vec3 dirCol = scene.dirColor.rgb * scene.dirColor.w;
-	color += blinnPhong(N, V, Ldir, dirCol, 1.0, albedo, specMask);
+	float dirShadow = directionalShadow();
+	color += blinnPhong(N, V, Ldir, dirCol, dirShadow, albedo, specMask);
 
 	int pointCount = int(scene.lightCounts.x);
 	for (int i = 0; i < pointCount; ++i) {
@@ -113,7 +140,8 @@ void main() {
 		float cosTheta = dot(-L, normalize(spots[i].direction.xyz));
 		float soft = clamp((cosTheta - spots[i].cone.y) / max(spots[i].cone.x - spots[i].cone.y, 0.0001), 0.0, 1.0);
 		vec3 lcol = spots[i].color.rgb * spots[i].color.w;
-		color += blinnPhong(N, V, L, lcol, atten * soft, albedo, specMask);
+		float shadow = i == 0 ? spotShadow() : 1.0;
+		color += blinnPhong(N, V, L, lcol, atten * soft * shadow, albedo, specMask);
 	}
 
 	color += emissive;
