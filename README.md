@@ -1,8 +1,18 @@
-# 🌋 Vulkan Starter App
+# CGI-Lab-4
+
+Lab 4 for CGI, implemented with the Vulkan starter application.
+
+## Shadow mapping
+
+The scene generates directional-light and spotlight depth maps each frame using Vulkan dynamic rendering. Shadow maps are sampled in the main fragment shader with comparison samplers. The ImGui controls expose the directional shadow projection area and depth bias.
+
+The first spotlight casts a shadow. The floor is included in the scene to show the shadows.
 
 ## Getting started
 
-You need C++ compiler, Vulkan SDK and CMake installed before you can build this project.
+## Getting started
+
+You need a C++ compiler, Vulkan 1.3 SDK and CMake installed before you can build this project.
 
 This project uses C++20 standard and thus requires either of those compilers:
 - GCC 10.X
@@ -74,6 +84,4 @@ tint, shininess, material, and animated sampling parameters.
 
 ### Compiling shaders
 
-`CMakeLists.txt` has a build recipe for compiling shader files
-along with an application. Look for a comment in this file to see
-how to compile your shaders.
+`CMakeLists.txt` compiles the scene shaders as part of the application build.
